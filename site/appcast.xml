@@ -4,18 +4,18 @@
     <title>CM 01/02 Bosman Edition</title>
     <link>https://maxevans60.github.io/cm0102-bosman-edition/</link>
     <item>
-      <title>CM 01/02 Bosman Edition 0.8.15</title>
-      <pubDate>Thu, 24 Dec 2026 12:00:00 +0000</pubDate>
-      <sparkle:version>0.8.15</sparkle:version>
-      <sparkle:shortVersionString>0.8.15</sparkle:shortVersionString>
+      <title>CM 01/02 Bosman Edition 0.9.0</title>
+      <pubDate>Sat, 26 Dec 2026 12:00:00 +0000</pubDate>
+      <sparkle:version>0.9.0</sparkle:version>
+      <sparkle:shortVersionString>0.9.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>11.0</sparkle:minimumSystemVersion>
-      <link>https://github.com/maxevans60/cm0102-bosman-edition/releases/tag/v0.8.15</link>
-      <description><![CDATA[<p>Three faults of the Turkish language in 0.8.14 are fixed.</p><ul><li>In a game that starts after 2001/02, Turkish players showed without their Turkish letters, for example Yilmaz for Yılmaz. They now show with them, in new games and in saved games.</li><li>A club in a competition called only Premier Division or First Division could show the name of an Irish or Northern Irish competition. Each competition now shows its own name.</li><li>The tactics Pick Player box and the notes of a loaded team showed some English words. They are now in Turkish.</li><li>Known faults, not yet fixed: after a long holiday a Turkish game can differ from an English game from the same save (0.8.14 said it plays the same matches), and a few Turkish names that the game stores, such as the friendly cup, show wrong letters when the save is loaded in English.</li></ul><p><a href="https://github.com/maxevans60/cm0102-bosman-edition/releases/tag/v0.8.15">All changes</a></p>]]></description>
-      <enclosure url="https://github.com/maxevans60/cm0102-bosman-edition/releases/download/v0.8.15/CM-01-02-Bosman-Edition-0.8.15-mac.dmg" length="525754951" type="application/octet-stream" sparkle:edSignature="gxLBIUF6Z4EtLAhPsQ6GQiZ/eMHEl5Oag/kgxM10tC2hR+RlpmXV1zJ7oELo6e7/yxRUaqGaHtyIe04W/el+BA=="/>
+      <link>https://github.com/maxevans60/cm0102-bosman-edition/releases/tag/v0.9.0</link>
+      <description><![CDATA[<p>This release adds a Dark skin. It draws the game in dark colours with sharp text, and the match screen gets a 2D pitch with all 22 players, a replay of each goal and a momentum graph. Classic stays the default and looks as before.</p><ul><li>Skin (skin, Classic by default), on the Graphics tab of Bosman Edition Options. Classic is the game&#x27;s own look. Dark turns on everything below. The row acts at once, with no restart.</li><li>At the first start of 0.9.0, a screen shows one moment of a match in Classic and in Dark, with a line that you drag between them. Pick Use Dark or Keep Classic. It shows once.</li><li>Dark draws every screen in dark colours: panels, buttons, lists, tables and text. Each button and list stays where the game puts it.</li><li>Sharp text: in Dark, the text is drawn at the full resolution of the window in place of the game&#x27;s pixel letters. When a computer cannot draw it, the game keeps its own letters and writes the reason to its log.</li><li>The left menu in Dark has an icon for each item and a card with the date and your club&#x27;s colours. The menu, its icons and the date card stay in place while the screen changes. Screens and lists move in for half a second when they open.</li><li>In a squad list in Dark, the Sus and Abs marks and the Inj mark of a long injury have a red box.</li></ul><p><a href="https://github.com/maxevans60/cm0102-bosman-edition/releases/tag/v0.9.0">All changes</a></p>]]></description>
+      <enclosure url="https://github.com/maxevans60/cm0102-bosman-edition/releases/download/v0.9.0/CM-01-02-Bosman-Edition-0.9.0-mac.dmg" length="529507910" type="application/octet-stream" sparkle:edSignature="y4YpUQS4epOYMw/FlTqKx/I0QRY/Ti/wbM7/1qUBsNVuq3FU1rXzzVVOUDLX1B4/eIVtYRPq9fS9vlQY8m5gBQ=="/>
     </item>
   </channel>
 </rss>
 <!-- sparkle-signatures:
-edSignature: In/gTcPNBnSR9LDZRxI7dnsLDpl+swcTk9csEAuM9fEKESo/AiXozDbjWflSdZikZOHOpethlH427/frY+3BCg==
-length: 1996
+edSignature: pzdWZ3hk0v1Yqt/z6AdfNoUgzMx7NVGDPX1n1OdEgFpdXpf56b8BMp/m3hBpTaGrTTBLpQ9Tkn0CDeuRZJ2BCQ==
+length: 2478
 -->

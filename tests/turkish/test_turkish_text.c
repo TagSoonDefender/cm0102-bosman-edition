@@ -152,6 +152,25 @@ static void names(void)
     tr_suffix("Konya Kartali", TR_DAT, text, sizeof text);
     check("sound word", text, "Konya Kartali'ya");
     tr_sound_words(NULL, 0);
+    /* 0.8.16: a name of several words has its own sound ("Olimpiyat Oyunlar\x90", the last word ends in the
+     * possessive, so a case suffix takes the buffer n); "^" at the end of the shown word marks it. */
+    static const struct TurkishPlace comps[] = {{"Olympic Games", "Olimpiyat Oyunlar\x90^"},
+                                               {"Football at the Summer Olympics", "Olimpiyat Oyunlar\x90 Futbol Turnuvas\x90^"},
+                                               {"Spain", "\x8fspanya"}};
+    tr_sound_words(comps, 3);
+    tr_suffix("Olympic Games", TR_ACC, text, sizeof text);
+    check("sound possessive acc", text, "Olympic Games'n\xc4\xb1");
+    tr_suffix("Olympic Games", TR_DAT, text, sizeof text);
+    check("sound possessive dat", text, "Olympic Games'na");
+    tr_suffix("Olympic Games", TR_LOC, text, sizeof text);
+    check("sound possessive loc", text, "Olympic Games'nda");
+    tr_suffix("Olympic Games", TR_GEN, text, sizeof text);
+    check("sound possessive gen", text, "Olympic Games'n\xc4\xb1n");
+    tr_suffix("Football at the Summer Olympics", TR_ACC, text, sizeof text);
+    check("sound long name", text, "Football at the Summer Olympics'n\xc4\xb1");
+    tr_suffix("Spain", TR_ACC, text, sizeof text);
+    check("sound nation", text, "Spain'y\xc4\xb1");
+    tr_sound_words(NULL, 0);
 
     static const char *const words[] = {"Ali"};
     tr_upper_words(words, 1);
@@ -247,8 +266,8 @@ static void screen(void)
             failures++;
         }
     }
-    /* A name that two nations share has a row per file and a neutral row: a competition whose file is not known gets the
-     * neutral text, even when exactly one of the files is held, never the text of another nation. */
+    /* A name that two nations share has a row per file and a neutral row: a competition whose file is not known gets
+     * the neutral text, even when exactly one of the files is held, never the text of another nation. */
     {
         static const struct TurkishEra shared[] = {
             {"Premier Division", 2001, 2027, "Irish", "eng_prm"}, {"Premier Division", 2001, 2002, "Northern", "rus_prm"},
@@ -288,6 +307,65 @@ static void screen(void)
     tr_screen_context(0);
     tr_screen_file_source(NULL);
     tr_screen_season_source(NULL);
+}
+
+/* 0.8.16: texts that the game keeps in saves stay English, and a save of 0.8.14 gets them back. */
+static void keep_english(void)
+{
+    if (!tr_keep_english("Friendly Cup") || tr_keep_english("Friendly Cups") || tr_keep_english("Fixtures"))
+        { printf("FAIL keep list\n"); failures++; }
+    if (!tr_keep_english("Shooting<%s - COMMENT - max 11 characters>") || !tr_keep_english("Gk<%s - COMMENT - max 11 characters>")
+        || !tr_keep_english("Unused<%s - COMMENT - unused training schedule, max 11 characters>"))
+        { printf("FAIL keep list: the default schedule names\n"); failures++; }
+    /* A save of 0.8.14 holds the texts of every club: 40 copies. A game with a few holds the texts of the player. */
+    char turkish[64];
+    static uint8_t mem[40 * 64 + 64];
+    tr_from_utf8(turkish, sizeof turkish, "Hazırlık Kupası");
+    for (int i = 0; i < 40; i++) memcpy(mem + 20 + i * 64, turkish, strlen(turkish) + 1);   /* whole texts */
+    if (tr_repair_english(mem, sizeof mem) != 40 || strcmp((char *)mem + 20, "Friendly Cup")
+        || mem[20 + 12] != 0 || mem[20 + 14] != 0)
+        { printf("FAIL repair friendly cup\n"); failures++; }
+    uint8_t few[256] = {0};                                              /* three copies: the player named them */
+    tr_from_utf8(turkish, sizeof turkish, "Genel Bakış");
+    for (int i = 0; i < 3; i++) memcpy(few + 8 + i * 32, turkish, strlen(turkish) + 1);
+    if (tr_repair_english(few, sizeof few) != 0 || strcmp((char *)few + 8, turkish))
+        { printf("FAIL repair leaves a few texts of the player\n"); failures++; }
+    static uint8_t more[40 * 32 + 64];
+    for (int i = 0; i < 40; i++) memcpy(more + 8 + i * 32, turkish, strlen(turkish) + 1);
+    memcpy(more + 8 + 32 * 3 - 1, "x", 1);                              /* a letter before: stays */
+    if (tr_repair_english(more, sizeof more) != 39 || strcmp((char *)more + 8, "Overview"))
+        { printf("FAIL repair overview\n"); failures++; }
+    {   /* A game begun in English and played in Turkish holds a few: the friendly cup is repaired at once (item 3). */
+        uint8_t two[128] = {0};
+        char cup[64], league[64];
+        tr_from_utf8(cup, sizeof cup, "Hazırlık Kupası");
+        tr_from_utf8(league, sizeof league, "Hazırlık Ligi");
+        memcpy(two + 8, cup, strlen(cup) + 1);
+        memcpy(two + 64, league, strlen(league) + 1);
+        if (tr_repair_english(two, sizeof two) != 2 || strcmp((char *)two + 8, "Friendly Cup") || strcmp((char *)two + 64, "Friendly League"))
+            { printf("FAIL repair of a few friendly texts\n"); failures++; }
+        /* The default schedules of a 0.8.14 save: 33 texts of repair 2 in all (Overview, No Training, Short List), limit 4. */
+        static uint8_t def[33 * 32 + 32];
+        const char *const names[3] = {"Genel Bakış", "İdman Yok", "Kısa Liste"};
+        char t[3][32];
+        for (int k = 0; k < 3; k++) tr_from_utf8(t[k], sizeof t[k], names[k]);
+        for (int i = 0; i < 33; i++) memcpy(def + 8 + i * 32, t[i % 3], strlen(t[i % 3]) + 1);
+        if (tr_repair_english(def, sizeof def) != 33) { printf("FAIL repair of 33 default texts\n"); failures++; }
+        static uint8_t four[4 * 32 + 32], three[3 * 32 + 32];
+        for (int i = 0; i < 4; i++) memcpy(four + 8 + i * 32, t[0], strlen(t[0]) + 1);
+        for (int i = 0; i < 3; i++) memcpy(three + 8 + i * 32, t[0], strlen(t[0]) + 1);
+        if (tr_repair_english(four, sizeof four) != 4 || tr_repair_english(three, sizeof three) != 0)
+            { printf("FAIL repair limit 4 and 3\n"); failures++; }
+    }
+    tr_from_utf8(turkish, sizeof turkish, "Oyuncu Arama");                /* English one byte longer, stale bytes after */
+    static uint8_t m4[40 * 32 + 64];
+    for (int i = 0; i < 40; i++) { memcpy(m4 + 8 + i * 32, turkish, strlen(turkish) + 1); m4[8 + i * 32 + 13] = 0xa3; }
+    if (tr_repair_english(m4, sizeof m4) != 40 || strcmp((char *)m4 + 8, "Player Search") || m4[8 + 13] != 0)
+        { printf("FAIL repair longer English\n"); failures++; }
+    tr_from_utf8(turkish, sizeof turkish, "Genel");                       /* a name too: the repair leaves it */
+    static uint8_t m3[40 * 16 + 32];
+    for (int i = 0; i < 40; i++) memcpy(m3 + 4 + i * 16, turkish, 6);
+    if (tr_repair_english(m3, sizeof m3) != 0) { printf("FAIL repair leaves names\n"); failures++; }
 }
 
 int main(void)
@@ -341,8 +419,7 @@ int main(void)
     tr_from_utf8(six, sizeof six, "çÖü€Ж");
     if (strcmp(six, "\xe7\xd6\xfc\x80?")) { puts("FAIL 1252 bytes"); failures++; }
 
-    /* The key of an English text: as the lookup 0x66fbb0, without braces and spaces. The hash is the one of
-     * tools/turkish/export_batch.py (FNV-1a of "" and "a"). */
+    /* The key of an English text: as the lookup 0x66fbb0, without braces and spaces. */
     char key[64];
     tr_lookup_key("{}Say \\\"Ok\\\" to %s ?\\n", key, sizeof key);
     if (strcmp(key, "Say\"Ok\"to%s?\n")) { puts("FAIL lookup key"); failures++; }
@@ -457,6 +534,7 @@ int main(void)
 
     names();
     screen();
+    keep_english();
     printf("%s (%d failures)\n", failures ? "FAIL" : "PASS", failures);
     return failures != 0;
 }

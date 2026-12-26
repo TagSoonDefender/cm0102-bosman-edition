@@ -1,34 +1,36 @@
 {
   "schema": 1,
   "game": {
-    "version": "0.8.15",
-    "date": "2026-12-24",
-    "summary": "Three faults of the Turkish language in 0.8.14 are fixed.",
+    "version": "0.9.0",
+    "date": "2026-12-26",
+    "summary": "This release adds a Dark skin. It draws the game in dark colours with sharp text, and the match screen gets a 2D pitch with all 22 players, a replay of each goal and a momentum graph. Classic stays the default and looks as before.",
     "changes": [
-      "In a game that starts after 2001/02, Turkish players showed without their Turkish letters, for example Yilmaz for Y\u0131lmaz. They now show with them, in new games and in saved games.",
-      "A club in a competition called only Premier Division or First Division could show the name of an Irish or Northern Irish competition. Each competition now shows its own name.",
-      "The tactics Pick Player box and the notes of a loaded team showed some English words. They are now in Turkish.",
-      "Known faults, not yet fixed: after a long holiday a Turkish game can differ from an English game from the same save (0.8.14 said it plays the same matches), and a few Turkish names that the game stores, such as the friendly cup, show wrong letters when the save is loaded in English."
+      "Skin (skin, Classic by default), on the Graphics tab of Bosman Edition Options. Classic is the game's own look. Dark turns on everything below. The row acts at once, with no restart.",
+      "At the first start of 0.9.0, a screen shows one moment of a match in Classic and in Dark, with a line that you drag between them. Pick Use Dark or Keep Classic. It shows once.",
+      "Dark draws every screen in dark colours: panels, buttons, lists, tables and text. Each button and list stays where the game puts it.",
+      "Sharp text: in Dark, the text is drawn at the full resolution of the window in place of the game's pixel letters. When a computer cannot draw it, the game keeps its own letters and writes the reason to its log.",
+      "The left menu in Dark has an icon for each item and a card with the date and your club's colours. The menu, its icons and the date card stay in place while the screen changes. Screens and lists move in for half a second when they open.",
+      "In a squad list in Dark, the Sus and Abs marks and the Inj mark of a long injury have a red box."
     ],
-    "release_page": "https://github.com/maxevans60/cm0102-bosman-edition/releases/tag/v0.8.15",
+    "release_page": "https://github.com/maxevans60/cm0102-bosman-edition/releases/tag/v0.9.0",
     "downloads": {
       "mac": {
-        "name": "CM-01-02-Bosman-Edition-0.8.15-mac.dmg",
-        "url": "https://github.com/maxevans60/cm0102-bosman-edition/releases/download/v0.8.15/CM-01-02-Bosman-Edition-0.8.15-mac.dmg",
-        "sha256": "29218d59ee5b77e96af6d528ae2eb4393ea185216c06a6f15868f3d9f1e71014",
-        "size": 525754951
+        "name": "CM-01-02-Bosman-Edition-0.9.0-mac.dmg",
+        "url": "https://github.com/maxevans60/cm0102-bosman-edition/releases/download/v0.9.0/CM-01-02-Bosman-Edition-0.9.0-mac.dmg",
+        "sha256": "2c4873891006af5e9405af9ae53890b4df4d916b41cb4ad75ec77054a5129ba8",
+        "size": 529507910
       },
       "windows": {
-        "name": "CM0102-Bosman-Edition-0.8.15-Setup.exe",
-        "url": "https://github.com/maxevans60/cm0102-bosman-edition/releases/download/v0.8.15/CM0102-Bosman-Edition-0.8.15-Setup.exe",
-        "sha256": "5d04f68931ac74fadac961397a35f350b71413b68f7543856748689124b6672b",
-        "size": 446964857
+        "name": "CM0102-Bosman-Edition-0.9.0-Setup.exe",
+        "url": "https://github.com/maxevans60/cm0102-bosman-edition/releases/download/v0.9.0/CM0102-Bosman-Edition-0.9.0-Setup.exe",
+        "sha256": "00a2353df1e42ad0a2cc0cf78f2de9392afb39a9d7fc47815e3b7dcd0d170195",
+        "size": 449712715
       },
       "linux": {
-        "name": "CM0102-Bosman-Edition-0.8.15-x86_64.AppImage",
-        "url": "https://github.com/maxevans60/cm0102-bosman-edition/releases/download/v0.8.15/CM0102-Bosman-Edition-0.8.15-x86_64.AppImage",
-        "sha256": "82bc72f8dcce5c03071219a4cedc51a58be31f9e2b9feb4a787f157d8213b97f",
-        "size": 485509624
+        "name": "CM0102-Bosman-Edition-0.9.0-x86_64.AppImage",
+        "url": "https://github.com/maxevans60/cm0102-bosman-edition/releases/download/v0.9.0/CM0102-Bosman-Edition-0.9.0-x86_64.AppImage",
+        "sha256": "7ba3186aba82c26d78e8f29f8a46b08c78fd5ef6a4c81d7049f1469a4c30db2f",
+        "size": 488528376
       }
     }
   }

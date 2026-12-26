@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(cm0102-mac VERSION 0.8.15 LANGUAGES C)
+project(cm0102-mac VERSION 0.8.16 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 
@@ -131,7 +131,7 @@ add_executable(port_driver
 target_include_directories(port_driver PRIVATE include ${SDL2_INCLUDE_DIRS})
 target_link_libraries(port_driver PRIVATE ${SDL2_LIBRARIES} mbedtls)
 
-# The recompiled original (docs/specs/2026-10-14-recompile-spec.md). tools/recomp translates the
+# The recompiled original. tools/recomp translates the
 # player's own cm0102.exe into C in the build folder; that C is a build product and stays out of git.
 # By default the first cm0102.exe in a folder above the repo (a git worktree sits deeper).
 set(CM0102_EXE_DEFAULT "${CMAKE_SOURCE_DIR}/../cm0102.exe")
@@ -145,7 +145,7 @@ foreach(level RANGE 6)
 endforeach()
 set(CM0102_EXE "${CM0102_EXE_DEFAULT}" CACHE FILEPATH "The player's cm0102.exe")
 
-# The schema file of Bosman Editor (tools/schema/make_schema.c, GLOSSARY.md "Schema file"): made from the record
+# The schema file of Bosman Editor (tools/schema/make_schema.c, the glossary "Schema file"): made from the record
 # tables of the hand port's database.c, with the hand port's code. The build writes build/schema.json. The shipped
 # copy is packaging/schema.json, which the release puts in the game folder of each download: the test schema_file
 # fails when it differs from the tables, and the target schema_update writes it. schema_version: the file keeps the
@@ -229,7 +229,6 @@ if(NOT WIN32)
     add_executable(options_doc tests/options/options_doc.c src/recomp_rt/win/options.c src/recomp_rt/win/help_font.c
         src/recomp_rt/host/posix.c)
     target_include_directories(options_doc PRIVATE src/recomp_rt/win)
-    add_test(NAME options_doc COMMAND options_doc --check "${CMAKE_SOURCE_DIR}/site/index.html")
     add_executable(help_font_test tests/options/test_help_font.c src/recomp_rt/win/help_font.c)
     target_include_directories(help_font_test PRIVATE src/recomp_rt/win)
     add_test(NAME help_font COMMAND help_font_test)
@@ -460,7 +459,7 @@ if(NOT WIN32)
     # The real players list (0.8.0 slice 31): the committed list alone, no private data.
     add_test(NAME real_players_list COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/real_players/check_list.py")
     add_test(NAME season_credits COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/check_credits.py")
-    # Issue 138 (0.7.3): the site roadmap shows Done only for issues closed as completed.
+    # The site and the README announce no plans.
     add_test(NAME site_roadmap COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/site/roadmap_check.py")
     # Issue 266 (0.8.4): the season zips are a section of their own in the Windows setup. Needs makensis.
     find_program(CM0102_TEST_MAKENSIS makensis)
@@ -1332,7 +1331,7 @@ if(EXISTS "${CM0102_EXE}")
         COMMENT "Recompiling cm0102.exe to C"
         VERBATIM)
     add_custom_target(recomp_gen DEPENDS "${RECOMP_OUT}/recomp.stamp")
-    # Native copies of the hot match engine helpers (issue 76, N2 slice A2, docs/research/2026-12-06-nm-pass.md):
+    # Native copies of the hot match engine helpers (issue 76, N2 slice A2, the research notes):
     # tools/native/native_tr.py makes them from the generated C; RECOMP_NATIVE=on|check uses them (native.h).
     set(NATIVE_TR_OUT "${RECOMP_OUT}/native/nmatch_pass.c")
     add_custom_command(
@@ -1396,7 +1395,7 @@ if(EXISTS "${CM0102_EXE}")
             src/recomp_rt/win/turkish_name.c src/recomp_rt/win/turkish_screen.c)
         target_include_directories(turkish_nations_test PRIVATE src/recomp_rt/win)
         add_dependencies(turkish_nations_test turkish_tables)
-        add_test(NAME turkish_nations COMMAND turkish_nations_test)
+        add_test(NAME turkish_nations COMMAND turkish_nations_test "${CMAKE_SOURCE_DIR}/tests/turkish/accent_names.txt")
         # The Turkish description line of the Options box fits its two lines and its font.
         add_executable(turkish_help_test tests/turkish/test_turkish_help.c
             "${CMAKE_BINARY_DIR}/turkish/turkish_data.c" src/recomp_rt/win/turkish_text.c

@@ -152,6 +152,14 @@ if [ -n "$(git -C "$REPO" status --porcelain)" ]; then
     echo "make_release.sh: commit or remove every change and every new file first, so that the tag names the code that was built." >&2; exit 2
 fi
 
+# A release branch without main's newest site or README text would publish old text.
+if [ "$PUBLISH" = 1 ]; then
+    git -C "$REPO" fetch -q origin main || exit 2
+    if [ -n "$(git -C "$REPO" log --cherry-pick --right-only --no-merges --format=%h HEAD...origin/main -- README.md site/index.html)" ]; then
+        echo "make_release.sh: origin/main has site or README commits that this branch lacks. Take them first." >&2; exit 2
+    fi
+fi
+
 # The update key (game updates spec Q658): the key built into the game must be the key that signs the update files,
 # so the check runs before the long builds. generate_keys -p only reads the keychain item: it never makes a key.
 UPDATE_KEY=""
@@ -236,7 +244,7 @@ python3 -I "$REPO/tools/real_players/check_list.py"
 for t in real_players real_player_clubs real_player_nations; do
     cp "$REPO/docs/research/real-players-0.8.0/$t.tsv" "$STAGE/Seasons/$t.tsv"
 done
-# The schema file of Bosman Editor (GLOSSARY.md "Schema file", tools/schema/make_schema.c): in the game folder of all
+# The schema file of Bosman Editor (the glossary "Schema file", tools/schema/make_schema.c): in the game folder of all
 # three downloads. It must match the record tables of this checkout and keep the promises of its version.
 cmake --build "$REPO/build" --target make_schema >/dev/null
 rc=0

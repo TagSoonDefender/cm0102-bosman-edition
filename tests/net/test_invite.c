@@ -1,5 +1,5 @@
-/* Invite links (0.7.0 slice 8): the link text (invite.c), the answer for one game (lobby.c), and a link that
- * looks up its game in a fake lobby. The page itself is tested in server/test/join.test.ts. */
+/* Invite links (0.7.0 slice 8): the link text (invite.c), the answer for one game (lobby.c), and a link that looks up
+ * its game in a fake lobby. */
 #include "invite.h"
 #include "lobby.h"
 #include "lobby_http.h"
@@ -42,6 +42,10 @@ static pid_t fake_lobby(uint16_t port)
         exit(2);
     }
     pid_t pid = fork();
+    if (pid < 0) {                 /* the caller kills what this returns, and kill(-1) ends every process of the user */
+        perror("fake lobby");
+        exit(2);
+    }
     if (pid) {
         close(l);
         return pid;

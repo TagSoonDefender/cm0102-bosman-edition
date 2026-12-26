@@ -1,10 +1,4 @@
-/* Clear errors, connection test and ping (0.7.0 slice 7, docs/specs/2026-10-27-online-play-0.7.0-spec.md):
- * - the control packets of net_core.c: the game reads only its own bytes, the host learns the ping, and the joiner
- *   tells a Kick, a broken connection and a host quit apart;
- * - the reasons of failed connects and binds;
- * - every text of net_errors.c;
- * - the ping and the "lobby does not answer" row of the game list, and pingMs in the lobby's JSON;
- * - the connection test against a fake lobby, one run for each result. */
+/* Clear errors, connection test and ping. */
 #include "net_core.h"
 #include "net_errors.h"
 #include "lobby.h"
@@ -32,9 +26,7 @@ static const uint8_t game2[] = {3, 0, 0, 0, 3, 'a', 'b'};                    /* 
 static const uint8_t from_joiner[] = {2, 0, 0, 0, 1, 'c'};                    /* a click */
 enum { END_QUIT, END_KICK, END_CLOSE, END_EXIT };
 
-/* The host: sends game1 with a PING before it, game2 one byte at a time (as Network::send_packet 0x77ac30 sends the
- * length, 0x77ad10..0x77ad46) with PINGs that must wait for the packet's end, reads the joiner's click with no
- * control bytes, waits for a ping, then ends the way that end says. Exit 0 when all of it held. */
+/* The host. */
 static pid_t host(uint32_t me, uint16_t port, int end)
 {
     pid_t pid = fork();
@@ -95,9 +87,7 @@ static int read_packet(uint32_t c, uint8_t *out, unsigned n)
 }
 
 /* A control packet that arrives between the runtime's look for one and the game's read (slice 9's quit leg of
- * 2026-10-29: the host's game read a PONG as a packet of opcode 0xbe & 31 = 30). The host sends a PING at every call
- * for RACE_MS and no game bytes; the joiner reads as receive_packet 0x77af20 does, one byte at a time. Every byte
- * that the joiner's game gets is a control packet that reached it. */
+ * 2026-10-29: the host's game read a PONG as a packet of opcode 0xbe & 31 = 30). */
 #define RACE_MS 3000
 static void test_control_race(void)
 {
@@ -398,15 +388,32 @@ static const char *reply(const char *code, int status)
     return r;
 }
 
-/* A lobby on 127.0.0.1:port. upgrade_seen: a pipe that gets 'u' when the relay request had Upgrade: websocket. */
-static pid_t fake_lobby(uint16_t port, int mode, int upgrade_seen)
+/* A TCP socket on 127.0.0.1 with a port that the system picks, so copies of this test never meet on one. */
+static int bound(uint16_t *port)
 {
-    int l = socket(AF_INET, SOCK_STREAM, 0), one = 1;
-    setsockopt(l, SOL_SOCKET, SO_REUSEADDR, &one, sizeof one);
+    int l = socket(AF_INET, SOCK_STREAM, 0);
     struct sockaddr_in sa = {0};
-    sa.sin_family = AF_INET, sa.sin_port = htons(port), sa.sin_addr.s_addr = htonl(0x7f000001u);
-    if (bind(l, (struct sockaddr *)&sa, sizeof sa) || listen(l, 8)) return -1;
-    pid_t pid = fork();
+    socklen_t len = sizeof sa;
+    sa.sin_family = AF_INET, sa.sin_addr.s_addr = htonl(0x7f000001u);
+    if (l < 0 || bind(l, (struct sockaddr *)&sa, sizeof sa) || getsockname(l, (struct sockaddr *)&sa, &len)) {
+        perror("test socket");
+        exit(2);
+    }
+    *port = ntohs(sa.sin_port);
+    return l;
+}
+
+/* A lobby on 127.0.0.1; its port goes to *port. It returns a real process or ends the test: the caller kills what it
+ * returns, and kill(-1) ends every process of the user. upgrade_seen: a pipe that gets 'u' when the relay request had
+ * Upgrade: websocket. */
+static pid_t fake_lobby(uint16_t *port, int mode, int upgrade_seen)
+{
+    int l = bound(port);
+    pid_t pid = listen(l, 8) ? -1 : fork();
+    if (pid < 0) {
+        perror("fake lobby");
+        exit(2);
+    }
     if (pid) {
         close(l);
         return pid;
@@ -450,13 +457,15 @@ static NetTest run_test(int online, const char *base)
 
 static void test_connection_test(void)
 {
-    uint16_t port = (uint16_t)(32000 + getpid() % 4000 * 2);
+    uint16_t port;
+    int closed = bound(&port);                              /* bound, not listening: refused */
     char base[64];
     snprintf(base, sizeof base, "http://127.0.0.1:%u", port);
     CHECK(net_test_state(NULL) == NT_NONE, "no test before the first");
     CHECK(run_test(0, base) == NT_OFF, "Online play off: the test says so and sends nothing");
     CHECK(run_test(1, "") == NT_NO_ADDRESS, "no lobby address");
     CHECK(run_test(1, base) == NT_LOBBY_DOWN, "the lobby is down: nothing listens");
+    close(closed);
     static const struct { int mode; NetTest want; const char *what; } cases[] = {
         {LOBBY_WORKS, NT_WORKS, "lobby and relay work"},
         {LOBBY_LIST_FAILS, NT_LOBBY_LIST_DOWN, "the lobby's list fails"},
@@ -464,16 +473,15 @@ static void test_connection_test(void)
         {RELAY_FAILS, NT_RELAY_DOWN, "the relay fails"},
         {RELAY_STRIPPED, NT_RELAY_BLOCKED, "a proxy takes the Upgrade header off"},
         {RELAY_ANSWERS_101, NT_RELAY_DOWN, "an answer that is not the relay's"},
-        /* Item 213: each step may take as long as the game's own lobby calls (LH_TIMEOUT_MS), so a list that
-         * answers after 7 s on a slow line passes, as it does in play. */
+        /* Item 213: each step may take as long as the game's own lobby calls (LH_TIMEOUT_MS), so a list that answers
+         * after 7 s on a slow line passes, as it does in play. */
         {LOBBY_LIST_SLOW, NT_WORKS, "the lobby's list answers after 7 s"},
     };
     for (unsigned i = 0; i < sizeof cases / sizeof cases[0]; i++) {
         int seen[2];
         CHECK(pipe(seen) == 0, "pipe");
+        pid_t lobby = fake_lobby(&port, cases[i].mode, seen[1]);
         snprintf(base, sizeof base, "http://127.0.0.1:%u", port);
-        pid_t lobby = fake_lobby(port, cases[i].mode, seen[1]);
-        CHECK(lobby > 0, "fake lobby");
         hn_sleep(100);
         int ms = -1;
         NetTest t = run_test(1, base);
@@ -488,7 +496,6 @@ static void test_connection_test(void)
         waitpid(lobby, NULL, 0);
         close(seen[0]);
         close(seen[1]);
-        port += 2;
     }
 }
 

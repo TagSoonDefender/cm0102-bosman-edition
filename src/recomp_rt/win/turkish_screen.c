@@ -31,8 +31,7 @@ static const struct TurkishScreen *exact_of(const struct TurkishScreenTable *t, 
 
 struct Capture { const char *at; size_t length; };
 
-/* Matches text against the format from its start. A number mark takes an optional sign and digits, %c one
- * character, any other mark (%s) as little text as lets the rest match. */
+/* Matches text against the format from its start. */
 static int match(const char *fmt, const char *text, struct Capture *caps, int n)
 {
     for (;;) {
@@ -105,8 +104,7 @@ static int fill(const struct TurkishScreenTable *t, const char *turkish, const s
     return 1;
 }
 
-/* The tail of a lobby game row (lobby_rows.c row_text): "  N online", ", N ms", ", N away", ", password", " (N)". The
- * name and the date before it stay as they are. Each piece is a format of the table, so its Turkish is the table's. */
+/* The tail of a lobby game row (lobby_rows.c row_text): " N online", ", N ms", ", N away", ", password", " (N)". */
 static size_t digits(const char *p) { size_t n = 0; while (p[n] >= '0' && p[n] <= '9') n++; return n; }
 
 /* The length of the piece at p ("  N online", ", N ms", ", N away" or ", password"), or 0. */
@@ -171,9 +169,8 @@ static int (*loaded_source)(const char *file);
 
 void tr_screen_loaded_source(int (*loaded)(const char *file)) { loaded_source = loaded; }
 
-/* The era row of a text in the season of the game, or NULL. A row with a file key is for a text that two
- * competitions share: it needs the file of the record that holds the drawn text, or else exactly one of the
- * files with a row for the text in this season that the game holds. */
+/* The era row of a text in the season of the game, or NULL. A row with a file key is for a text that two competitions
+ * share. */
 static const struct TurkishEra *era_of(const struct TurkishScreenTable *t, const char *in)
 {
     if (!season_source || !t->era_count) return NULL;
@@ -276,8 +273,22 @@ int tr_own_has(unsigned addr, const char *current)
 }
 
 /* A nationality adjective inside a text that the game made (flag 4 of the row): "Nigerian (19 caps/2 goals)" in the
- * profile line of a player. Each such word of the text, between two characters that are no letters, becomes its
- * Turkish. An adjective that is also a person's name is left. Returns 1 when the text changed. */
+ * profile line of a player. */
+/* A letter of a word for tr_demonyms: an ASCII letter, a hyphen or a letter of 1252 ("S\xe3o Paulo", "Ga\xfacho"), so
+ * a word with an accent is one word and no row of the table matches a part of it (0.8.16). */
+static int demonym_letter(unsigned char c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '-' || (c >= 0xc0 && c != 0xd7 && c != 0xf7);
+}
+
+/* The text after a continent word is a club type of the Turkish templates ("[1] Kulüpleri", "[1] Lig Kulüpleri", "[1]
+ * Lig Dışı Kulüpler"): a space and, within 20 bytes, the word Kulüp. */
+static int club_type_follows(const char *rest)
+{
+    const char *k = strstr(rest, "Kul\xfcp");
+    return rest[0] == ' ' && k && k - rest <= 20;
+}
+
 int tr_demonyms(const struct TurkishScreenTable *t, char *text, size_t room)
 {
     char out[1100], word[48];
@@ -285,7 +296,7 @@ int tr_demonyms(const struct TurkishScreenTable *t, char *text, size_t room)
     int changed = 0;
     for (const char *p = text; *p;) {
         size_t n = 0;
-        while ((p[n] >= 'A' && p[n] <= 'Z') || (p[n] >= 'a' && p[n] <= 'z') || p[n] == '-') n++;
+        while (demonym_letter((unsigned char)p[n])) n++;
         if (!n) {
             if (at + 1 >= sizeof out) return 0;
             out[at++] = *p++;
@@ -294,24 +305,36 @@ int tr_demonyms(const struct TurkishScreenTable *t, char *text, size_t room)
         /* The longest run of words ("American Samoan", "Antigua & Barbudan") that is a row of the table. */
         const struct TurkishScreen *e = NULL;
         size_t used = n;
+        /* A continent adjective ("European") that starts a longer row ("European Championship") takes the whole row:
+         * "Avrupa Championship" is no Turkish (0.8.16). */
+        int continent = 0;
+        if (n < sizeof word) {
+            memcpy(word, p, n);
+            word[n] = 0;
+            const struct TurkishScreen *first = exact_of(t, word);
+            continent = first && (first->ambiguous & 32) && !(first->ambiguous & 1) && p[n] == ' ';
+        }
         for (size_t end = n;;) {
             size_t more = end;
             while (p[more] == ' ' || p[more] == '&') more++;
             size_t w = 0;
-            while ((p[more + w] >= 'A' && p[more + w] <= 'Z') || (p[more + w] >= 'a' && p[more + w] <= 'z') || p[more + w] == '-') w++;
+            while (demonym_letter((unsigned char)p[more + w])) w++;
             if (!w || more == end || more + w >= sizeof word) break;
             end = more + w;
             if (end >= sizeof word) break;
             memcpy(word, p, end);
             word[end] = 0;
             const struct TurkishScreen *m = exact_of(t, word);
-            if (m && (m->ambiguous & 28)) { e = m; used = end; }
+            if (m && ((m->ambiguous & 28) || continent)) { e = m; used = end; }
         }
         if (!e && n < sizeof word) {
             memcpy(word, p, n);
             word[n] = 0;
             e = exact_of(t, word);
         }
+        /* A continent word is Turkish only in a club type phrase ("Büyük European Kulüpleri") or as the start of a
+         * whole row ("European Championship"). */
+        if (e && (e->ambiguous & 32) && !club_type_follows(p + used)) { e = NULL; used = n; }
         const char *piece = p;
         size_t length = used;
         if (e) {
@@ -340,7 +363,13 @@ int tr_demonyms(const struct TurkishScreenTable *t, char *text, size_t room)
                              vowel == 'a' ? "l\x90" : vowel == 'i' ? "li" : vowel == 'u' ? "lu" : "l\xfc");
                     piece = suffixed; length = strlen(piece); changed = 1;
                 }
-            } else if (e && (e->ambiguous & 4) && !(e->ambiguous & 1)) { piece = e->turkish; length = strlen(piece); changed = 1; }
+            } else if (e && (e->ambiguous & 4) && (!(e->ambiguous & 1) || (p - text >= 3 && !strncmp(p - 3, "). ", 3)))) {
+                /* An adjective that is also a person's name ("English") is left, but not in the profile line: after
+                 * the age it is the nationality ("(Yas: 51). */
+                piece = e->turkish; length = strlen(piece); changed = 1;
+            } else if (continent && used > n && !(e->ambiguous & 28)) {     /* "European Championship" */
+                piece = e->turkish; length = strlen(piece); changed = 1;
+            }
         }
         if (at + length >= sizeof out) return 0;
         memcpy(out + at, piece, length);
